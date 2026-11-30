@@ -1,0 +1,17 @@
+# fine-tuned pretrained model (models/finetuned.py). input size (248) and batch size come from config.yaml
+# every training setting goes into the predictions file's name, so a file is only reused by the settings that made it
+
+backbone: mobilenetv3large   # mobilnetv3large or inceptionv3, both from keras.applications with ImageNet weights
+seeds: [7615]                # one seed while tuning; [7615, 7616, 7617] for the final runs
+
+dropout: 0.3                 # same as the M4 CNN until tuned
+learning_rate: 0.001         # stage 1: the new head, with the backbone frozen
+
+# stage 2: every backbone layer after this one is retrained. null = no stage 2 (frozen backbone)
+# the name depends on the backbone, e.g. inceptionv3: mixed8 (retrains the top 2 blocks, mixed9 and mixed10),
+# mobilenetv3large: expanded_conv_13_add (retrains the last block and the final convolution)
+unfreeze_after: null
+finetune_learning_rate: 0.00001   # stage 2: much lower, so the pretrained weights are adjusted, not overwritten
+
+max_epochs: 20               # per stage
+patience: 3                  # stop a stage if val loss has not improved for 3 epochs in a row
