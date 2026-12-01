@@ -23,6 +23,7 @@ import os
 os.environ["KERAS_BACKEND"] = "torch"
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
+import gc
 import sys
 import time
 from pathlib import Path
@@ -112,12 +113,21 @@ def unfreeze(base, after):
         layer.trainable = False
 
 
+class FreeMemory(keras.callbacks.Callback):
+    """each training step leaves objects on the GPU (about 30 MB each step with MobileNetV3Large) that python only frees
+    when its garbage collector runs, which is not often enough: stage 2 ran out of the T4's memory. collecting every
+    50 steps keeps the leftovers under about 1.5 GB. it only frees unused memory, so the results don't change"""
+    def on_train_batch_end(self, batch, logs=None):
+        if batch % 50 == 0:
+            gc.collect()
+
+
 def fit_stage(model, train_ds, val_ds, stage, first_epoch):
     """one stage of training with early stopping. returns one row per epoch, with the stage's total minutes"""
     stop = keras.callbacks.EarlyStopping(monitor="val_loss", patience=SETTINGS["patience"], restore_best_weights=True)
     started = time.perf_counter()
     fit = model.fit(train_ds, validation_data=val_ds, initial_epoch=first_epoch,
-                    epochs=first_epoch + SETTINGS["max_epochs"], callbacks=[stop], verbose=2,
+                    epochs=first_epoch + SETTINGS["max_epochs"], callbacks=[stop, FreeMemory()], verbose=2,
                     shuffle=False)  # tf.data already shuffles train
     epochs = pd.DataFrame(fit.history)
     epochs.insert(0, "epoch", range(first_epoch + 1, first_epoch + len(epochs) + 1))
