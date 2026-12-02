@@ -6,9 +6,9 @@ seeds: [7615, 7616, 7617]   # same three as the small CNN. each changes the new 
 
 weights: IMAGENET1K_V2      # torchvision's pretrained ResNet-50 weights (80.9% ImageNet top-1)
 dropout: 0.3                # before the new 4-class layer, same as the small CNN
-learning_rate: 0.0001       # AdamW, lower than the CNN's 0.001 so the pretrained weights are adjusted, not relearned
+learning_rate: 0.000001     
 weight_decay: 0.01          # AdamW's decoupled weight decay
-batch_size: 64              # same as config.yaml; fits a 16 GB T4 at 248 x 248 with mixed precision
-max_epochs: 12              # the learning rate follows a cosine curve from learning_rate down to 0 over max_epochs
-patience: 3                 # stop if class-weighted val loss has not improved for 3 epochs in a row, keep the best epoch
-hflip: true                 # random left-right flips while training (dupe.py already treats a scan and its mirror as one image)
+batch_size: 64  
+max_epochs: 20              
+patience: 3  
+hflip: true 
