@@ -26,7 +26,8 @@ from split import CLASSES, SEED, SPLITS_CSV
 from standardize import LOG_CSV, OUTPUT_FOLDER
 
 FIGURES_FOLDER = RESULTS_FOLDER / "figures"
-MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline": "small CNN"}
+MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline": "small CNN",
+          "resnet50": "ResNet-50 (fine-tuned)"}
 # a model is scored once it writes results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv
 URGENT = ["CNV", "DME"]
 ERROR_KINDS, ERROR_EXAMPLES = 6, 4  # most common kinds of error, and random examples of each, in the errors figure
