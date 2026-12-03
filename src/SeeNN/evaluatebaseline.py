@@ -12,8 +12,10 @@ results/<model>/sweep.csv where a model has one (the logistic regression's train
 each C tried, and which C was chosen), and the CNN's learning_check.csv and history_seed*.csv (loss on one small batch
 at each step, and train and val loss at each epoch of each seed, plus each seed's training time).
 
+Also scores each model average in AVERAGES: the probabilities of every seed of the models named, averaged per scan.
+
 Writes results/runs.csv (per-run metrics), results/results.csv (per-model mean, with the sd across seeds when there
-are several), and results/figures/ (a confusion matrix and error examples per model, a tuning figure from each
+are several, then one row per average), and results/figures/ (a confusion matrix and error examples per model, a tuning figure from each
 sweep.csv, and the learning check and loss curves from the CNN's files). The most-common-class baseline requires
 no predictions file to compute and the test split is never used.
 
@@ -33,6 +35,14 @@ MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline_tf": "small
           "cnnbaseline": "small CNN (PyTorch)",
           "resnet50": "ResNet-50 (fine-tuned)", "mobilenetv3large": "MobileNetV3Large (fine-tuned)"}
 # a model is scored once it writes results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv
+# model averaging: each entry averages the predicted probabilities of every seed in the listed MODELS folders, then
+# predicts the class with the highest average. it is one set of predictions, so it has no sd across seeds
+AVERAGES = {"average: small CNN (PyTorch) x 3": ["cnnbaseline"],
+            "average: ResNet-50 x 3": ["resnet50"],
+            "average: MobileNet x 3": ["mobilenetv3large"],
+            "average: CNN + MobileNet": ["cnnbaseline", "mobilenetv3large"],
+            "average: MobileNet + ResNet-50": ["mobilenetv3large", "resnet50"],
+            "average: CNN + MobileNet + ResNet-50": ["cnnbaseline", "mobilenetv3large", "resnet50"]}
 URGENT = ["CNV", "DME"]
 ERROR_KINDS, ERROR_EXAMPLES = 6, 4  # most common kinds of error, and random examples of each, in the errors figure
 ECE_BINS = 15  # equal-width bins of predicted-class probability for the calibration error
@@ -105,7 +115,8 @@ def summary_table(runs):
     """one row per model with each metric's mean and the standard deviation across seeds when there are several"""
     rows = []
     for model, group in runs.groupby("model", sort=False):
-        row = {"model": model, "seeds": len(group) if group["seeds"].iloc[0] else "none, no training"}
+        # seeds: the number of runs, or for an average the number of models averaged
+        row = {"model": model, "seeds": group["seeds"].iloc[0] if group["seeds"].iloc[0] else "none, no training"}
         for metric in [c for c in runs.columns if c not in ("model", "seeds", "file")]:
             if group[metric].isna().all():  # only CNN is saving training time, remove if added for logit
                 row[metric] = "-"
@@ -121,7 +132,7 @@ def print_table(table, scans):
     """results table with one column per model"""
     models = table["model"].tolist()
     table = table.set_index("model").astype(str).replace("none, no training", "no training")
-    rows = [("runs (one per seed)", "seeds")]
+    rows = [("runs (one per seed), or models averaged", "seeds")]
     for heading, metrics in PRINTED:
         if heading:
             rows += [("", None), (heading, None)]
@@ -245,6 +256,7 @@ def main():
     most_common = read_split("train")["class"].mode()[0]
     runs = [{"model": f"most common class ({most_common})", "seeds": 0, "file": "",
              **scores(true, np.full(len(val), most_common), sizes)}]
+    probabilities = {}  # each folder's predicted probabilities, one (scans x classes) array per seed, for AVERAGES
 
     for folder, name in MODELS.items():
         files = sorted((RESULTS_FOLDER / folder).glob("predictions_val*.csv"))
@@ -268,9 +280,11 @@ def main():
                 minutes_per_epoch = minutes / len(epochs)
             else:
                 minutes_per_epoch = np.nan
+            prob = predictions[[f"p_{c}" for c in CLASSES]].to_numpy()
+            probabilities.setdefault(folder, []).append(prob)
             runs.append({"model": name, "seeds": len(files), "file": path.relative_to(ROOT).as_posix(),
                          **scores(true, predictions["pred"].to_numpy(), sizes),
-                         "ece": ece(predictions[[f"p_{c}" for c in CLASSES]].to_numpy(), [CLASSES.index(c) for c in true]),
+                         "ece": ece(prob, [CLASSES.index(c) for c in true]),
                          "minutes_per_epoch": minutes_per_epoch})
             if k == 0:  # figures from the first seed
                 confusion_figure(true, predictions["pred"].to_numpy(), name, FIGURES_FOLDER / f"confusion_{folder}.png")
@@ -288,11 +302,23 @@ def main():
             histories = {path.stem.split("_")[1].removeprefix("seed"): pd.read_csv(path) for path in history_files}
             loss_curves_figure(histories, name, FIGURES_FOLDER / f"loss_curves_{folder}.png")
 
+    for name, folders in AVERAGES.items():
+        if not all(folder in probabilities for folder in folders):  # skipped until every model in it has predictions
+            continue
+        members = [prob for folder in folders for prob in probabilities[folder]]
+        prob = np.mean(members, axis=0)  # every file holds the val scans in the same order (checked above)
+        runs.append({"model": name, "seeds": len(members), "file": " + ".join(folders),
+                     **scores(true, np.array(CLASSES)[prob.argmax(axis=1)], sizes),
+                     "ece": ece(prob, [CLASSES.index(c) for c in true]), "minutes_per_epoch": np.nan})
+
     runs = pd.DataFrame(runs)
     runs.round(4).to_csv(RESULTS_FOLDER / "runs.csv", index=False)
     table = summary_table(runs)
     table.to_csv(RESULTS_FOLDER / "results.csv", index=False, encoding="utf-8-sig")  # utf-8-sig so Excel properly displays ±
-    print_table(table, len(val))
+    averaged = table["model"].isin(AVERAGES)
+    print_table(table[~averaged], len(val))
+    print("\nmodel averaging: probabilities averaged over every seed of the models named\n")
+    print_table(table[averaged], len(val))
     print(f"\nwrote results/runs.csv, results/results.csv and {len(list(FIGURES_FOLDER.glob('*.png')))} figures in "
           "results/figures/")
 
