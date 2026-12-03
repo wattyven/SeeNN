@@ -83,26 +83,30 @@ def decode(path, label):
     return image, label
 
 
-def make_dataset(name, batch_size=BATCH_SIZE, shuffle=None, seed=SEED):
+def make_dataset(name, batch_size=BATCH_SIZE, shuffle=None, seed=SEED, normalize=True):
     """batches of (float32 images, int32 labels) for one split.
     decode in parallel -> cache the uint8 images in memory ->
     shuffle (train only) -> batch -> normalize -> prefetch
-    seed sets the shuffle order, so models trained over several seeds also see the data in different orders"""
+    seed sets the shuffle order, so models trained over several seeds also see the data in different orders.
+    normalize=False keeps the raw 0-255 pixel values, for pretrained models that scale their own inputs"""
     stats = load_stats()
     mean, std = stats["mean"], stats["std"]
     if shuffle is None:
         shuffle = name == "train"
     paths, labels = read_split(name) # read the split from splits.csv, only the images that made it through standardize.py are included
 
-    def normalize(images, labels):
-        return (tf.cast(images, tf.float32) - mean) / std, labels # normalize to zero mean and unit std using the training split stats
+    def scale(images, labels):
+        images = tf.cast(images, tf.float32)
+        if normalize:
+            images = (images - mean) / std # normalize to zero mean and unit std using the training split stats
+        return images, labels
 
     ds = tf.data.Dataset.from_tensor_slices((paths, tf.constant(labels, tf.int32))) # create a dataset of (path, label) pairs
     ds = ds.map(decode, num_parallel_calls=tf.data.AUTOTUNE).cache() # decode the PNGs in parallel and cache the uint8 images in memory
     if shuffle:
         # the files are sorted by class, so the buffer has to hold the whole split to mix them
         ds = ds.shuffle(len(paths), seed=seed, reshuffle_each_iteration=True) # shuffle the training split, but not the validation or test splits
-    ds = ds.batch(batch_size).map(normalize, num_parallel_calls=tf.data.AUTOTUNE)
+    ds = ds.batch(batch_size).map(scale, num_parallel_calls=tf.data.AUTOTUNE)
     return ds.prefetch(tf.data.AUTOTUNE)
 
 

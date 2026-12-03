@@ -1,0 +1,14 @@
+# ImageNet-pretrained ResNet-50, fine-tuned end to end (models/resnet50.py, run from notebooks/03_resnet50.ipynb on Colab)
+# input size comes from config.yaml (image_size); every training setting goes into the predictions file's name, so a
+# file is only reused by the settings that made it
+
+seeds: [7615, 7616, 7617]   # same three as the small CNN. each changes the new layer's starting weights, dropout and shuffle order
+
+weights: IMAGENET1K_V2      # torchvision's pretrained ResNet-50 weights (80.9% ImageNet top-1)
+dropout: 0.3                # before the new 4-class layer, same as the small CNN
+learning_rate: 0.000001     
+weight_decay: 0.01          # AdamW's decoupled weight decay
+batch_size: 64  
+max_epochs: 20              
+patience: 3  
+hflip: true 
