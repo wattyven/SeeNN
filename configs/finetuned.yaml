@@ -15,4 +15,4 @@ finetune_learning_rate: 0.0001  # stage 2: much lower, so the pretrained weights
 
 max_epochs: 20               # per stage
 patience: 3                  # stop a stage if val loss has not improved for 3 epochs in a row
-hflip: true                  # randomly flip training scans left-right (false = the runs without augmentation)
+hflip: false                 # randomly flip training scans left-right (false = the runs without augmentation)
