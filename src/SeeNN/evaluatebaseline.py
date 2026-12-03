@@ -3,7 +3,9 @@ Evaluates all models on the validation split using saved predictions.
 
 Uses macro F1 as the primary metric (equal weight for all four classes, regardless of frequency). 
 Secondary metrics are accuracy, per-class F1, urgent referral sensitivity and specificity (CNV/DME), 
-and DME recall by scan size (512×512 vs other sizes, the shortcut identified at M3). Each prediction is one B-scan.
+DME recall by scan size (512×512 vs other sizes, the shortcut identified at M3), and the expected calibration error of
+the predicted probabilities (whether they can be taken at face value, which the urgent referral threshold relies on).
+Each prediction is one B-scan.
 
 Reads results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv (one per seed) for each model in MODELS, and
 results/<model>/sweep.csv where a model has one (the logistic regression's train and val loss and val macro F1 for
@@ -31,12 +33,14 @@ MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline": "small CN
 # a model is scored once it writes results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv
 URGENT = ["CNV", "DME"]
 ERROR_KINDS, ERROR_EXAMPLES = 6, 4  # most common kinds of error, and random examples of each, in the errors figure
+ECE_BINS = 15  # equal-width bins of predicted-class probability for the calibration error
 # how the table is printed on screen: (heading, {column in results.csv: label in plain words}), in order
 PRINTED = [(None, {"macro_f1": "macro F1 (primary metric)", "accuracy": "accuracy"}),
            ("F1 by class", {f"f1_{c}": c for c in CLASSES}),
            ("urgent referral (CNV or DME)", {"urgent_sensitivity": "sensitivity: urgent scans flagged urgent", 
                                              "urgent_specificity": "specificity: other scans not flagged"}),
            ("shortcut check: share of DME scans called DME", {"dme_recall_512x512": "512x512 scans", "dme_recall_other_sizes": "other sizes"}),
+           ("calibration", {"ece": "expected calibration error (lower is better)"}),
            ("cost", {"minutes_per_epoch": "minutes per training pass (epoch)"})]
 
 INK, MUTED, GRID, LINE = "#2b2b2b", "#5f6b7a", "#e3e5e8", "#2a78d6"
@@ -70,6 +74,17 @@ def f1_per_class(cm):
 
 def macro_f1(cm):
     return f1_per_class(cm).mean()
+
+
+def ece(prob, true):
+    """expected calibration error: scans are grouped into ECE_BINS bins by the probability of their predicted class,
+    and in each bin the average probability is compared with the share of scans predicted correctly. the gaps are
+    averaged, weighted by each bin's number of scans. 0 means the probabilities can be taken at face value
+    (of the scans given 0.9, 90% are right). prob has one column per class in CLASSES order, true is class indices"""
+    confidence, correct = prob.max(axis=1), prob.argmax(axis=1) == true
+    bins = np.minimum((confidence * ECE_BINS).astype(int), ECE_BINS - 1)  # a probability of exactly 1 goes in the top bin
+    return sum((bins == b).mean() * abs(confidence[bins == b].mean() - correct[bins == b].mean())
+               for b in range(ECE_BINS) if (bins == b).any())
 
 
 def scores(true, pred, sizes):
@@ -116,7 +131,8 @@ def print_table(table, scans):
     for label, column in rows:
         cells = "".join(f"   {table.loc[model, column]:>{w}}" for model, w in zip(models, widths)) if column else ""
         print(f"{label:<{label_width}}{cells}".rstrip())
-    print("\nscores run from 0 to 1 where higher is better. models with several runs will show the mean ± sd across seeds.")
+    print("\nscores run from 0 to 1 where higher is better, except the calibration error. models with several runs will "
+          "show the mean ± sd across seeds.")
 
 
 # figures (saved to results/figures/)
@@ -252,6 +268,7 @@ def main():
                 minutes_per_epoch = np.nan
             runs.append({"model": name, "seeds": len(files), "file": path.relative_to(ROOT).as_posix(),
                          **scores(true, predictions["pred"].to_numpy(), sizes),
+                         "ece": ece(predictions[[f"p_{c}" for c in CLASSES]].to_numpy(), [CLASSES.index(c) for c in true]),
                          "minutes_per_epoch": minutes_per_epoch})
             if k == 0:  # figures from the first seed
                 confusion_figure(true, predictions["pred"].to_numpy(), name, FIGURES_FOLDER / f"confusion_{folder}.png")
