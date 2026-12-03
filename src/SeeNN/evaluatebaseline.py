@@ -27,7 +27,7 @@ from standardize import LOG_CSV, OUTPUT_FOLDER
 
 FIGURES_FOLDER = RESULTS_FOLDER / "figures"
 MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline": "small CNN",
-          "resnet50": "ResNet-50 (fine-tuned)"}
+          "resnet50": "ResNet-50 (fine-tuned)", "mobilenetv3large": "MobileNetV3Large (fine-tuned)"}
 # a model is scored once it writes results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv
 URGENT = ["CNV", "DME"]
 ERROR_KINDS, ERROR_EXAMPLES = 6, 4  # most common kinds of error, and random examples of each, in the errors figure
@@ -210,12 +210,12 @@ def loss_curves_figure(histories, name, path):
         chosen = history.loc[history["chosen"], "epoch"].iloc[0]
         ax.axvline(chosen, color=INK, linestyle="--", linewidth=1)
         ax.set(xlabel="epoch", title=f"seed {seed}: kept epoch {chosen}")
-        ax.set_xticks(history["epoch"])
+        ax.set_xticks(history["epoch"].iloc[::2])  # every other epoch, so two-digit epochs don't run together
         ax.grid(color=GRID, linewidth=0.6)
         ax.set_axisbelow(True)
     axes[0][0].set_ylabel("class-weighted cross-entropy")
     axes[0][0].legend(frameon=False)
-    fig.suptitle(f"{name}: train and val loss per epoch (dashed: lowest val loss, whose weights were kept)")
+    fig.suptitle(f"{name}: train and val loss per epoch\ndashed: lowest val loss, whose weights were kept")
     fig.savefig(path)
     plt.close(fig)
 
@@ -237,16 +237,22 @@ def main():
             predictions["output"] = val["output"]
             # training time per epoch, from the timer in cnnbaseline.py's train(): it times model.fit and saves the
             # total in the train_minutes column of history_seed<SEED>_<SETTINGS>.csv
+            # finetuned.py times its two stages separately (stage_minutes), so its total is the sum of the stages
             # the history file shares its seed and settings with this predictions file, so only the start of the name differs
             history = path.with_name(path.name.replace("predictions_val", "history"))
-            if history.exists():  # only the CNN saves a history
+            if history.exists():  # the logistic regression saves no history
                 epochs = pd.read_csv(history)  # one row per epoch run before early stopping
+                if "stage_minutes" in epochs:
+                    minutes = epochs.groupby("stage")["stage_minutes"].first().sum()
+                else:
+                    minutes = epochs["train_minutes"].iloc[0]
                 # total minutes / epochs run. each epoch includes its validation pass, the first epoch also builds the data cache
-                minutes_per_epoch = epochs["train_minutes"].iloc[0] / len(epochs)
+                minutes_per_epoch = minutes / len(epochs)
             else:
                 minutes_per_epoch = np.nan
             runs.append({"model": name, "seeds": len(files), "file": path.relative_to(ROOT).as_posix(),
-                         **scores(true, predictions["pred"].to_numpy(), sizes), "minutes_per_epoch": minutes_per_epoch})
+                         **scores(true, predictions["pred"].to_numpy(), sizes),
+                         "minutes_per_epoch": minutes_per_epoch})
             if k == 0:  # figures from the first seed
                 confusion_figure(true, predictions["pred"].to_numpy(), name, FIGURES_FOLDER / f"confusion_{folder}.png")
                 errors_figure(predictions, name, FIGURES_FOLDER / f"errors_{folder}.png")
