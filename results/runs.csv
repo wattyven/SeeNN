@@ -1,9 +1,12 @@
 model,seeds,file,macro_f1,accuracy,f1_CNV,f1_DME,f1_DRUSEN,f1_NORMAL,urgent_sensitivity,urgent_specificity,dme_recall_512x512,dme_recall_other_sizes,ece,minutes_per_epoch
 most common class (NORMAL),0,,0.1666,0.4999,0.0,0.0,0.0,0.6665,0.0,1.0,0.0,0.0,,
 HOG + logistic regression,1,results/logitbaseline/predictions_val_seed7615_hog124_orient9_cell8_block2_C0.0001-0.001-0.01-0.1_balanced_iter3000.csv,0.6271,0.7231,0.8015,0.4868,0.4002,0.8202,0.8215,0.8577,0.602,0.5378,0.0088,
-small CNN,3,results/cnnbaseline/predictions_val_seed7615_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9241,0.9528,0.9595,0.9196,0.8419,0.9755,0.9711,0.9766,0.951,0.9227,0.034,5.0651
-small CNN,3,results/cnnbaseline/predictions_val_seed7616_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9287,0.9542,0.9613,0.8969,0.8813,0.9755,0.9702,0.9737,0.9448,0.9279,0.0132,5.0449
-small CNN,3,results/cnnbaseline/predictions_val_seed7617_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.8251,0.87,0.9342,0.8777,0.5846,0.9038,0.9219,0.9817,0.8884,0.8172,0.0508,5.0427
+"small CNN (M4, TensorFlow)",3,results/cnnbaseline_tf/predictions_val_seed7615_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.92,0.9496,0.9551,0.9138,0.8366,0.9746,0.9598,0.9878,0.9547,0.8981,0.009,20.49
+"small CNN (M4, TensorFlow)",3,results/cnnbaseline_tf/predictions_val_seed7616_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9348,0.9591,0.9513,0.9269,0.8763,0.9845,0.9467,0.994,0.9529,0.8875,0.0066,18.4463
+"small CNN (M4, TensorFlow)",3,results/cnnbaseline_tf/predictions_val_seed7617_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9298,0.9561,0.953,0.9153,0.8697,0.9814,0.9417,0.9938,0.902,0.8594,0.0098,18.7978
+small CNN (PyTorch),3,results/cnnbaseline/predictions_val_seed7615_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9241,0.9528,0.9595,0.9196,0.8419,0.9755,0.9711,0.9766,0.951,0.9227,0.034,5.0651
+small CNN (PyTorch),3,results/cnnbaseline/predictions_val_seed7616_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.9287,0.9542,0.9613,0.8969,0.8813,0.9755,0.9702,0.9737,0.9448,0.9279,0.0132,5.0449
+small CNN (PyTorch),3,results/cnnbaseline/predictions_val_seed7617_in248_drop0.3_adam0.001_batch64_ep20_pat3.csv,0.8251,0.87,0.9342,0.8777,0.5846,0.9038,0.9219,0.9817,0.8884,0.8172,0.0508,5.0427
 ResNet-50 (fine-tuned),3,results/resnet50/predictions_val_seed7615_in248_imagenet1k_v2_drop0.3_adamw1e-06_wd0.01_cosine_batch64_ep20_pat3_hflip.csv,0.9221,0.9522,0.9547,0.898,0.8565,0.9794,0.9582,0.9825,0.9262,0.9402,0.0106,1.0491
 ResNet-50 (fine-tuned),3,results/resnet50/predictions_val_seed7616_in248_imagenet1k_v2_drop0.3_adamw1e-06_wd0.01_cosine_batch64_ep20_pat3_hflip.csv,0.9154,0.9476,0.9503,0.891,0.8429,0.9772,0.9563,0.9784,0.9343,0.9508,0.0086,1.0308
 ResNet-50 (fine-tuned),3,results/resnet50/predictions_val_seed7617_in248_imagenet1k_v2_drop0.3_adamw1e-06_wd0.01_cosine_batch64_ep20_pat3_hflip.csv,0.9168,0.9493,0.9513,0.896,0.8411,0.9789,0.9576,0.9803,0.9312,0.935,0.0101,1.0304

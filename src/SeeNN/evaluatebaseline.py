@@ -28,7 +28,9 @@ from split import CLASSES, SEED, SPLITS_CSV
 from standardize import LOG_CSV, OUTPUT_FOLDER
 
 FIGURES_FOLDER = RESULTS_FOLDER / "figures"
-MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline": "small CNN",
+# cnnbaseline_tf: the M4 CNN runs, trained before cnnbaseline.py moved from TensorFlow to PyTorch (kept for comparison)
+MODELS = {"logitbaseline": "HOG + logistic regression", "cnnbaseline_tf": "small CNN (M4, TensorFlow)",
+          "cnnbaseline": "small CNN (PyTorch)",
           "resnet50": "ResNet-50 (fine-tuned)", "mobilenetv3large": "MobileNetV3Large (fine-tuned)"}
 # a model is scored once it writes results/<model>/predictions_val_seed<SEED>_<SETTINGS>.csv
 URGENT = ["CNV", "DME"]
