@@ -12,7 +12,8 @@ Whether stage 2 helps shows when it is compared with the frozen run (unfreeze_af
 The model takes the same 248x248 grayscale scans as the M4 CNN, as raw 0-255 pixels: it copies the one channel into
 the three that ImageNet models expect and scales the pixels the way its ImageNet weights were trained, so a saved
 model can be given a scan directly. Trained with the same class-weighted cross-entropy and early stopping as the M4
-CNN (add_weights is imported from cnnbaseline.py, so both are weighted the same way).
+CNN (add_weights is imported from cnnbaseline.py, so both are weighted the same way). hflip: true adds random
+left-right flips of the training scans, against overfitting (as in the ResNet-50).
 
 Per-epoch history and val predictions are saved to results/<backbone>/, and the trained models to checkpoints. 
 Predictions from other settings are kept, so tuning runs can be compared.
@@ -45,7 +46,7 @@ BACKBONE = RUN["backbone"]
 SEEDS = RUN["seeds"]
 RESULTS = evaluatebaseline.RESULTS_FOLDER / BACKBONE
 SETTINGS = {name: RUN[name] for name in ("dropout", "learning_rate", "unfreeze_after", "finetune_learning_rate",
-                                          "max_epochs", "patience")}
+                                          "max_epochs", "patience", "hflip")}
 SETTINGS["batch_size"] = pipeline.BATCH_SIZE  # from config.yaml
 
 # every setting above goes into the predictions file's name
@@ -53,7 +54,8 @@ SETTINGS["batch_size"] = pipeline.BATCH_SIZE  # from config.yaml
 UNFROZEN = (f"after-{SETTINGS['unfreeze_after']}_ft{SETTINGS['finetune_learning_rate']:g}"
             if SETTINGS["unfreeze_after"] else "frozen")
 TAG = (f"in{pipeline.INPUT_SHAPE[0]}_{UNFROZEN}_drop{SETTINGS['dropout']:g}_adam{SETTINGS['learning_rate']:g}"
-       f"_batch{SETTINGS['batch_size']}_ep{SETTINGS['max_epochs']}_pat{SETTINGS['patience']}")
+       f"_batch{SETTINGS['batch_size']}_ep{SETTINGS['max_epochs']}_pat{SETTINGS['patience']}"
+       f"{'_hflip' if SETTINGS['hflip'] else ''}")  # runs without flips keep their old file names
 
 
 def predictions_path(seed):
@@ -68,7 +70,13 @@ def build_model(dropout):
     """raw grayscale scan -> 3 channels -> ImageNet scaling -> frozen backbone -> dropout -> softmax.
     returns the model and its backbone, which stage 2 unfreezes"""
     inputs = keras.Input(shape=pipeline.INPUT_SHAPE)  # 248 x 248 x 1, pixels 0-255
-    x = layers.Concatenate()([inputs, inputs, inputs])  # the grayscale scan in all 3 channels the ImageNet weights expect
+    x = inputs
+    if SETTINGS["hflip"]:
+        # flips half the training scans left-right, a different half each epoch, so the model can't memorise them as
+        # easily. a realistic change: a left eye's scan looks like a mirrored right eye's. keras only flips while
+        # training, so validation, test and the saved model see the scans as they are
+        x = layers.RandomFlip("horizontal")(x)
+    x = layers.Concatenate()([x, x, x])  # the grayscale scan in all 3 channels the ImageNet weights expect
     shape = (*pipeline.INPUT_SHAPE[:2], 3)
     if BACKBONE == "mobilenetv3large":
         # scales the 0-255 pixels itself (include_preprocessing=True by default)
