@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-02T03:53:18+00:00",
+  "colab": true,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "gpu_memory_gb": 42.4,
+  "cpus": 12,
+  "ram_gb": 89.6,
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "torchvision": "0.29.1+cu130",
+  "cuda": "13.0",
+  "settings": {
+    "weights": "IMAGENET1K_V2",
+    "dropout": 0.3,
+    "learning_rate": 1e-06,
+    "weight_decay": 0.01,
+    "max_epochs": 20,
+    "patience": 3,
+    "hflip": true,
+    "batch_size": 64
+  },
+  "seeds": [
+    7615,
+    7616,
+    7617
+  ],
+  "tag": "in248_imagenet1k_v2_drop0.3_adamw1e-06_wd0.01_cosine_batch64_ep20_pat3_hflip"
+}
