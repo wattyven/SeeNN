@@ -3,8 +3,7 @@ SeeNN web app: upload OCT B-scans, get each one's predicted class, its referral,
 
     python app.py     (from the repository root, then open http://127.0.0.1:7860)
 
-also the entry point of the Hugging Face Space (space/README.md). predicts with predict.py, the same code the test-set
-evaluation used, and the model, uncertainty threshold and urgent rule fixed in configs/final.yaml. uses
+predicts with predict.py, the same code the test-set evaluation used, and the model, uncertainty threshold and urgent rule fixed in configs/final.yaml. uses
 checkpoints/resnet50_best.pt if it is there, otherwise downloads it from the Hugging Face model repo MODEL_REPO.
 """
 import sys
@@ -32,7 +31,7 @@ MAX_FILES = 50  # per upload, so one visitor cannot tie up the host for long
 COLOUR_LIMIT = 5  # mean distance of a pixel's colour channels from their average, 0-255 (0 in every training scan)
 
 checkpoint = ROOT / FINAL["checkpoint"]
-if not checkpoint.exists():  # on the Space: downloaded once, then cached
+if not checkpoint.exists():  # e.g. on a host: downloaded once, then cached
     checkpoint = hf_hub_download(MODEL_REPO, checkpoint.name)
 MODEL, INFO = load_model(checkpoint, "cpu")
 
