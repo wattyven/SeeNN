@@ -1,0 +1,16 @@
+# reqs for only the web app (app/app.py). uses the versions the model was trained and evaluated with, 
+# but CPU-only torch, since the app has no GPU. also doulbes as the Hugging Face Space's requirements.txt.
+# install with the usual
+#     pip install -r app/requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
+numpy==2.5.3
+pandas==3.0.6
+pillow==12.3.0
+pyyaml==6.0.3
+scikit-learn==1.9.1   # imported through models/resnet50.py -> split.py
+matplotlib==3.11.2    # imported through models/resnet50.py -> evaluatebaseline.py
+gradio==6.33.0
+huggingface_hub==2.7.0
