@@ -1,0 +1,14 @@
+# final model and decision rules for M6, fixed on the validation set before the test set is used
+# (chosen from results/resnet50/predictions_val_seed7616_*.csv, the predictions of the checkpoint below)
+
+model: resnet50
+checkpoint: checkpoints/resnet50_best.pt   # seed 7616, epoch 4 of the lr 1e-4 run (val macro F1 0.9465)
+
+uncertainty_threshold: 0.95   # flag a scan for review if its top-class probability is below this
+                              # val: flags 7.8% of scans, catches 68% of the errors and 67% of the missed urgent scans
+urgent_rule: argmax           # urgent = predicted class is CNV or DME (no extra cutoff on P(CNV) + P(DME))
+temperature_scaling: false    # val ECE is 0.010, so the probabilities are used as they are
+
+# targets for urgent (CNV or DME) scans on the test set, set before it is used
+target_sensitivity: 0.95      # val: 0.974 (reweighted to the test set's 250 scans per class)
+target_specificity: 0.95      # val: 0.978 (same reweighting)
