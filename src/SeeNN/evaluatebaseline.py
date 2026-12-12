@@ -171,7 +171,7 @@ def confusion_figure(true, pred, name, path, split="val"):
     plt.close(fig)
 
 
-def errors_figure(predictions, name, path):
+def errors_figure(predictions, name, path, split="val"):
     """random val scans as standardized from the most common kinds of error"""
     wrong = predictions[predictions["class"] != predictions["pred"]]
     kinds = wrong.groupby(["class", "pred"]).size().sort_values(ascending=False).head(ERROR_KINDS)
@@ -187,7 +187,7 @@ def errors_figure(predictions, name, path):
             ax.set_xticks([])
             ax.set_yticks([])
         row_axes[0].set_ylabel(f"true {true}\npredicted {pred}\n({count:,} scans)")
-    fig.suptitle(f"{name}: random val scans from the {len(kinds)} most common errors\n"
+    fig.suptitle(f"{name}: random {split} scans from the {len(kinds)} most common errors\n"
                  "each titled with the probability given to the wrong class and the original scan size")
     fig.savefig(path)
     plt.close(fig)
