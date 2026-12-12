@@ -49,9 +49,30 @@ python src/SeeNN/evaluatebaseline.py      # results table and figures for every 
 
 Section 2 of `notebooks/02_baselines.ipynb` then shows both baselines' training curves.
 
+## Final model and test set (M6)
+
+The final model, fixed in `configs/final.yaml` before the test set was used, is the ResNet-50 fine-tuned at learning rate 1e-4; the app uses seed 7616, the seed with the best validation macro F1. Its weights are stored in the Hugging Face model repository [maanajava/seenn-resnet50](https://huggingface.co/maanajava/seenn-resnet50) (`resnet50_best.pt`), not in GitHub. The other checkpoints the test comparison uses (ResNet-50 seeds 7615 and 7617, the small CNN's three seeds and `logitbaseline.joblib`) are stored at WEIGHTS_LOCATION. Put them all in `checkpoints/`.
+
+The test-set evaluation, run once per model (later runs re-score the saved `results/<model>/predictions_test*.csv` instead of predicting again):
+
+```
+python src/SeeNN/evaluatetest.py    # the final model: results/test_results.csv, results/figures/confusion_test_resnet50.png
+python src/SeeNN/comparetest.py     # every model: results/test_comparison.csv, results/test_runs.csv, results/figures/errors_test_resnet50.png
+```
+
+## Web app (M6)
+
+Our app has not yet been hosted or deployed. To run it on your own computer, in a fresh Python 3.14 environment, from the repository root, please run:
+
+```
+pip install -r app/requirements.txt
+python app/app.py                  # then open http://127.0.0.1:7860
+```
+
 ## Structure
 
 ```
+app/                    our web app + reqs for hosting it
 config.yaml             shared settings for every script and notebook
 configs/                settings and seeds for each baseline
 notebooks/              01_eda, 02_baselines
