@@ -150,10 +150,10 @@ def print_table(table, scans):
 
 # figures (saved to results/figures/)
 
-def confusion_figure(true, pred, name, path):
+def confusion_figure(true, pred, name, path, split="val"):
     cm = confusion([CLASSES.index(c) for c in true], [CLASSES.index(c) for c in pred])
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2))
-    for ax, values, text, title in [(axes[0], cm, "{:,.0f}", "(a) val scans"),
+    for ax, values, text, title in [(axes[0], cm, "{:,.0f}", f"(a) {split} scans"),
                                     (axes[1], 100 * cm / cm.sum(axis=1, keepdims=True), "{:.1f}%",
                                      "(b) share of each true class (%)")]:
         ax.imshow(values, cmap="Blues", vmin=0)
@@ -166,7 +166,7 @@ def confusion_figure(true, pred, name, path):
         ax.set(xlabel="predicted class", ylabel="true class", title=title)
         ax.spines[:].set_visible(False)
         ax.tick_params(length=0)
-    fig.suptitle(f"{name}: val confusion matrix, macro F1 {macro_f1(cm):.3f}")
+    fig.suptitle(f"{name}: {split} confusion matrix, macro F1 {macro_f1(cm):.3f}")
     fig.savefig(path)
     plt.close(fig)
 
