@@ -51,7 +51,7 @@ Section 2 of `notebooks/02_baselines.ipynb` then shows both baselines' training 
 
 ## Final model and test set (M6)
 
-The final model, fixed in `configs/final.yaml` before the test set was used, is the ResNet-50 fine-tuned at learning rate 1e-4; the app uses seed 7616, the seed with the best validation macro F1. Its weights are stored in the Hugging Face model repository [maanajava/seenn-resnet50](https://huggingface.co/maanajava/seenn-resnet50) (`resnet50_best.pt`), not in GitHub. The other checkpoints the test comparison uses (ResNet-50 seeds 7615 and 7617, the small CNN's three seeds and `logitbaseline.joblib`) are stored at WEIGHTS_LOCATION. Put them all in `checkpoints/`.
+The final model, fixed in `configs/final.yaml` before the test set was used, is the ResNet-50 fine-tuned at learning rate 1e-4; the app uses seed 7616, the seed with the best validation macro F1. Its weights are stored in the Hugging Face model repository [maanajava/seenn-resnet50](https://huggingface.co/maanajava/seenn-resnet50) (`resnet50_best.pt`), not in GitHub. The other checkpoints the test comparison uses (ResNet-50 seeds 7615 and 7617, the small CNN's three seeds and `logitbaseline.joblib`) are currently stored on [filebin](https://filebin.net/crygmp29xhhpu20p). Put them all in `checkpoints/`.
 
 The test-set evaluation, run once per model (later runs re-score the saved `results/<model>/predictions_test*.csv` instead of predicting again):
 
