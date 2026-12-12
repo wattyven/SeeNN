@@ -1,0 +1,5 @@
+﻿model,seeds,macro_f1,val_macro_f1,accuracy,f1_CNV,f1_DME,f1_DRUSEN,f1_NORMAL,urgent_sensitivity,urgent_specificity,dme_recall_512x512,dme_recall_other_sizes,ece
+most common class (NORMAL),"none, no training",0.100,0.167,0.250,0.000,0.000,0.000,0.400,0.000,1.000,-,0.000,-
+HOG + logistic regression,1,0.636,0.627,0.643,0.655,0.687,0.485,0.715,0.944,0.678,-,0.668,0.061
+small CNN (PyTorch),3,0.917 ± 0.021,0.893 ± 0.059,0.917 ± 0.021,0.890 ± 0.012,0.963 ± 0.008,0.862 ± 0.039,0.954 ± 0.032,0.997 ± 0.005,0.889 ± 0.020,-,0.952 ± 0.008,0.030 ± 0.004
+ResNet-50 (fine-tuned),3,0.972 ± 0.006,0.940 ± 0.006,0.972 ± 0.006,0.957 ± 0.014,0.991 ± 0.005,0.952 ± 0.009,0.989 ± 0.002,0.999 ± 0.001,0.965 ± 0.012,-,0.992 ± 0.007,0.012 ± 0.004
