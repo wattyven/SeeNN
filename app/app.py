@@ -1,7 +1,7 @@
 """
 SeeNN web app: upload OCT B-scans, get each one's predicted class, its referral, and a warning when the model is unsure
 
-    python app.py     (from the repository root, then open http://127.0.0.1:7860)
+    python app/app.py     (from the repository root, then open http://127.0.0.1:7860)
 
 predicts with predict.py, the same code the test-set evaluation used, and the model, uncertainty threshold and urgent rule fixed in configs/final.yaml. uses
 checkpoints/resnet50_best.pt if it is there, otherwise downloads it from the Hugging Face model repo MODEL_REPO.
@@ -16,7 +16,7 @@ import pandas as pd
 from huggingface_hub import hf_hub_download
 from PIL import Image, UnidentifiedImageError
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src" / "SeeNN"), str(ROOT / "src" / "SeeNN" / "models")]
 import predict  # noqa: E402
 from config import CLASSES, load_yaml  # noqa: E402
@@ -60,6 +60,9 @@ def check(path):
     try:
         with Image.open(path) as image:
             width, height = image.size
+            if image.mode in ("I", "F") or image.mode.startswith("I;"):  # converting to 8-bit grayscale would clip them
+                return (f"This image has 16- or 32-bit pixels (mode {image.mode}). The model was trained on 8-bit scans: "
+                        "save it as an ordinary 8-bit JPEG or PNG.")
             if not (WIDTHS[0] <= width <= WIDTHS[1] and HEIGHTS[0] <= height <= HEIGHTS[1]):
                 return (f"This image is {width}x{height} pixels. The model was only trained on scans {WIDTHS[0]}-"
                         f"{WIDTHS[1]} pixels wide and {HEIGHTS[0]}-{HEIGHTS[1]} tall.")
