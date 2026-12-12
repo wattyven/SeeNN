@@ -6,9 +6,9 @@ seeds: [7615, 7616, 7617]   # same three as the small CNN. each changes the new 
 
 weights: IMAGENET1K_V2      # torchvision's pretrained ResNet-50 weights (80.9% ImageNet top-1)
 dropout: 0.3                # before the new 4-class layer, same as the small CNN
-learning_rate: 0.000001     
+learning_rate: 0.0001     
 weight_decay: 0.01          # AdamW's decoupled weight decay
 batch_size: 64  
-max_epochs: 20              
+max_epochs: 12              
 patience: 3  
 hflip: true 
